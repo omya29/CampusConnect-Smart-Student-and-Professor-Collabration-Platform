@@ -3,9 +3,15 @@ import { supabase } from "@/integrations/supabase/client";
 import { Tables } from "@/integrations/supabase/types";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { ChevronRight, Building2, Code, Trophy, Palette } from "lucide-react";
-import { Link } from "react-router-dom";
+import { ChevronRight, Building2, Code, Trophy, Palette, Plus, Users, Calendar } from "lucide-react";
+import { Link, useNavigate } from "react-router-dom";
 import { cn } from "@/lib/utils";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 type Community = Tables<"communities">;
 
@@ -17,6 +23,7 @@ const communityIcons: Record<string, typeof Building2> = {
 };
 
 export function CommunitiesSidebar() {
+  const navigate = useNavigate();
   const [communities, setCommunities] = useState<Community[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -100,9 +107,24 @@ export function CommunitiesSidebar() {
           <p className="text-sm text-sidebar-foreground/80 mt-1">
             Create a study group or plan a campus event with ease.
           </p>
-          <Button className="w-full mt-3" variant="secondary">
-            Start Something New
-          </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button className="w-full mt-3" variant="secondary">
+                <Plus className="mr-2 h-4 w-4" />
+                Start Something New
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-[200px]">
+              <DropdownMenuItem onClick={() => navigate("/communities/new")}>
+                <Users className="mr-2 h-4 w-4" />
+                Create a Community
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => navigate("/events/new")}>
+                <Calendar className="mr-2 h-4 w-4" />
+                Organize an Event
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </CardContent>
     </Card>

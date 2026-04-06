@@ -7,15 +7,20 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
-import { Loader2, Send, ArrowLeft, ImagePlus, X } from "lucide-react";
+import { Loader2, Send, ArrowLeft, ImagePlus, X, BarChart2, BellRing, Plus, Trash2 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useImageUpload } from "@/hooks/use-image-upload";
+import { Input } from "@/components/ui/input";
 
 export default function CreatePost() {
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const { user, isProfessor } = useAuth();
   const [content, setContent] = useState("");
   const [loading, setLoading] = useState(false);
+  const [isAnnouncement, setIsAnnouncement] = useState(false);
+  const [isPoll, setIsPoll] = useState(false);
+  const [pollQuestion, setPollQuestion] = useState("");
+  const [pollOptions, setPollOptions] = useState(["", ""]);
   const { preview, handleFileSelect, upload, clear, uploading } = useImageUpload({
     bucket: "post-images",
     maxSizeMB: 5,
@@ -42,20 +47,51 @@ export default function CreatePost() {
       }
     }
 
-    const { error } = await supabase.from("posts").insert({
+    const { data: postData, error } = await supabase.from("posts").insert({
       user_id: user.id,
       content: content.trim(),
       hashtags: hashtags.length > 0 ? hashtags : null,
       image_url: imageUrl,
-    });
+      is_announcement: isProfessor ? isAnnouncement : false,
+      is_poll: isProfessor ? isPoll : false,
+      poll_question: (isProfessor && isPoll) ? pollQuestion : null,
+    }).select().single();
 
     if (error) {
       toast.error("Failed to create post");
     } else {
+      if (isProfessor && isPoll && postData) {
+        const validOptions = pollOptions.filter(o => o.trim() !== "");
+        if (validOptions.length > 1) {
+          await supabase.from("poll_options").insert(
+            validOptions.map(opt => ({ post_id: postData.id, option_text: opt }))
+          );
+        }
+      }
       toast.success("Post published!");
       navigate("/feed");
     }
     setLoading(false);
+  };
+
+  const handlePollOptionChange = (index: number, value: string) => {
+    const newOptions = [...pollOptions];
+    newOptions[index] = value;
+    setPollOptions(newOptions);
+  };
+
+  const addPollOption = () => {
+    if (pollOptions.length < 5) {
+      setPollOptions([...pollOptions, ""]);
+    }
+  };
+
+  const removePollOption = (index: number) => {
+    if (pollOptions.length > 2) {
+      const newOptions = [...pollOptions];
+      newOptions.splice(index, 1);
+      setPollOptions(newOptions);
+    }
   };
 
   return (
@@ -103,8 +139,68 @@ export default function CreatePost() {
                   </Button>
                 </div>
               )}
+              
+              {isProfessor && (
+                <div className="space-y-4 pt-2 border-t">
+                  <div className="flex flex-wrap gap-4">
+                    <label className="flex items-center gap-2 text-sm font-medium cursor-pointer">
+                      <input 
+                        type="checkbox" 
+                        checked={isAnnouncement} 
+                        onChange={(e) => setIsAnnouncement(e.target.checked)}
+                        className="w-4 h-4 rounded border-gray-300"
+                      />
+                      <BellRing className="w-4 h-4 text-primary" />
+                      Mark as Announcement
+                    </label>
+                    <label className="flex items-center gap-2 text-sm font-medium cursor-pointer">
+                      <input 
+                        type="checkbox" 
+                        checked={isPoll} 
+                        onChange={(e) => setIsPoll(e.target.checked)}
+                        className="w-4 h-4 rounded border-gray-300"
+                      />
+                      <BarChart2 className="w-4 h-4 text-primary" />
+                      Add Poll
+                    </label>
+                  </div>
 
-              <div className="flex items-center justify-between">
+                  {isPoll && (
+                    <div className="space-y-3 bg-muted/20 p-4 rounded-lg border">
+                      <div>
+                        <Input 
+                          placeholder="Ask a question..."
+                          value={pollQuestion}
+                          onChange={(e) => setPollQuestion(e.target.value)}
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        {pollOptions.map((opt, i) => (
+                          <div key={i} className="flex gap-2 items-center">
+                            <Input 
+                              placeholder={`Option ${i + 1}`}
+                              value={opt}
+                              onChange={(e) => handlePollOptionChange(i, e.target.value)}
+                            />
+                            {pollOptions.length > 2 && (
+                              <Button type="button" variant="ghost" size="icon" onClick={() => removePollOption(i)}>
+                                <Trash2 className="w-4 h-4 text-destructive" />
+                              </Button>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                      {pollOptions.length < 5 && (
+                        <Button type="button" variant="outline" size="sm" onClick={addPollOption} className="gap-2">
+                          <Plus className="w-4 h-4" /> Add Option
+                        </Button>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              <div className="flex items-center justify-between pt-2">
                 <div className="flex items-center gap-3">
                   <label className="cursor-pointer text-muted-foreground hover:text-foreground transition-colors">
                     <ImagePlus className="h-5 w-5" />

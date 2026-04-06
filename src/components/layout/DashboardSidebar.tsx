@@ -9,14 +9,18 @@ import {
   MessageCircle,
   Settings,
   Shield,
+  BookOpen,
+  GraduationCap,
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 
 const navigation = [
   { name: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
   { name: "Feed", href: "/feed", icon: Newspaper },
+  { name: "Professors", href: "/professors", icon: GraduationCap },
   { name: "Events", href: "/events", icon: Calendar },
   { name: "Communities", href: "/communities", icon: Users },
+  { name: "Resources", href: "/resources", icon: BookOpen },
   { name: "Messages", href: "/messages", icon: MessageCircle },
   { name: "Notifications", href: "/notifications", icon: Bell },
 ];
@@ -30,7 +34,7 @@ export function DashboardSidebar() {
   const { isAdmin } = useAuth();
 
   return (
-    <aside className="hidden lg:block w-64 border-r min-h-[calc(100vh-4rem)] bg-card">
+    <aside className="hidden lg:block w-64 border-r bg-card sticky top-16 h-[calc(100vh-4rem)] overflow-y-auto">
       <nav className="p-4 space-y-2">
         {navigation.map((item) => {
           const isActive = location.pathname === item.href || 

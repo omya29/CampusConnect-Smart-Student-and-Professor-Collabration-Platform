@@ -7,9 +7,14 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Calendar } from "@/components/ui/calendar";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { MapPin, Clock, Loader2, CalendarDays, List } from "lucide-react";
+import { MapPin, Clock, Loader2, CalendarDays, List, Users, CheckCircle, XCircle, HelpCircle } from "lucide-react";
 import { format, parseISO, isSameDay } from "date-fns";
 import { cn } from "@/lib/utils";
+import { useAuth } from "@/contexts/AuthContext";
+import { Link } from "react-router-dom";
+import { toast } from "sonner";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 type Event = Tables<"events">;
 
@@ -22,6 +27,7 @@ const eventTypeColors: Record<string, string> = {
 };
 
 export default function Events() {
+  const { isProfessor } = useAuth();
   const [events, setEvents] = useState<Event[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedDate, setSelectedDate] = useState<Date | undefined>(new Date());
@@ -73,6 +79,13 @@ export default function Events() {
             </p>
           </div>
           <div className="flex gap-2">
+            {isProfessor && (
+              <Button asChild size="sm" className="mr-2">
+                <Link to="/events/new">
+                  Create Event
+                </Link>
+              </Button>
+            )}
             <Button
               variant={view === "calendar" ? "default" : "outline"}
               size="sm"
@@ -167,6 +180,50 @@ interface EventCardProps {
 }
 
 function EventCard({ event, expanded = false }: EventCardProps) {
+  const { user, isProfessor } = useAuth();
+  const [rsvps, setRsvps] = useState<any[]>([]);
+  const [userRsvp, setUserRsvp] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (expanded) {
+      fetchRsvps();
+    }
+  }, [event.id, expanded]);
+
+  const fetchRsvps = async () => {
+    const { data } = await supabase.from("event_attendees").select("*, profiles(full_name, department)").eq("event_id", event.id);
+    if (data) {
+      setRsvps(data);
+      if (user) {
+        const ur = data.find(r => r.user_id === user.id);
+        if (ur) setUserRsvp(ur.rsvp_status);
+      }
+    }
+  };
+
+  const handleRsvp = async (status: string) => {
+    if (!user) return;
+    try {
+      const { error } = await supabase.from("event_attendees").upsert(
+        { event_id: event.id, user_id: user.id, rsvp_status: status },
+        { onConflict: "event_id,user_id" }
+      );
+      
+      if (error) throw error;
+      
+      setUserRsvp(status);
+      await fetchRsvps();
+      toast.success(`RSVP updated to ${status.replace("_", " ")}`);
+    } catch (err: any) {
+      console.error("RSVP error:", err);
+      toast.error(err.message || "Failed to update RSVP");
+    }
+  };
+
+  const attendingTotal = rsvps.filter(r => r.rsvp_status === 'attending').length;
+  const notAttendingTotal = rsvps.filter(r => r.rsvp_status === 'not_attending').length;
+  const maybeTotal = rsvps.filter(r => r.rsvp_status === 'maybe').length;
+
   return (
     <Card className={cn("card-hover", expanded && "")}>
       <CardContent className={cn("p-4", expanded && "p-6")}>
@@ -215,7 +272,92 @@ function EventCard({ event, expanded = false }: EventCardProps) {
                   {event.end_time && ` - ${event.end_time.slice(0, 5)}`}
                 </span>
               )}
+              {expanded && event.max_capacity && (
+                <span className="flex items-center gap-1 text-primary">
+                  <Users className="h-3.5 w-3.5" />
+                  {attendingTotal} / {event.max_capacity} Attending
+                </span>
+              )}
             </div>
+
+            {expanded && event.rsvp_required && (
+              <div className="mt-4 pt-4 border-t flex flex-wrap items-center justify-between gap-4">
+                <div className="flex items-center gap-2">
+                  <p className="text-sm font-medium">Your RSVP:</p>
+                  <Button size="sm" variant={userRsvp === 'attending' ? "default" : "outline"} onClick={() => handleRsvp('attending')} className="gap-1">
+                    <CheckCircle className="h-3.5 w-3.5" /> Attending
+                  </Button>
+                  <Button size="sm" variant={userRsvp === 'maybe' ? "secondary" : "outline"} onClick={() => handleRsvp('maybe')} className="gap-1">
+                    <HelpCircle className="h-3.5 w-3.5" /> Maybe
+                  </Button>
+                  <Button size="sm" variant={userRsvp === 'not_attending' ? "destructive" : "outline"} onClick={() => handleRsvp('not_attending')} className="gap-1">
+                    <XCircle className="h-3.5 w-3.5" /> Not Attending
+                  </Button>
+                </div>
+
+                {isProfessor && (
+                  <Dialog>
+                    <DialogTrigger asChild>
+                      <Button variant="secondary" size="sm">
+                        <Users className="h-4 w-4 mr-2" />
+                        View RSVPs
+                      </Button>
+                    </DialogTrigger>
+                    <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
+                      <DialogHeader>
+                        <DialogTitle>RSVP Tracker - {event.title}</DialogTitle>
+                      </DialogHeader>
+                      <div className="grid grid-cols-3 gap-4 mb-4 mt-2">
+                        <div className="p-4 bg-secondary/50 rounded-xl text-center border">
+                          <p className="text-3xl font-bold text-primary">{attendingTotal}</p>
+                          <p className="text-sm font-medium text-muted-foreground mt-1">Attending</p>
+                        </div>
+                        <div className="p-4 bg-secondary/50 rounded-xl text-center border">
+                          <p className="text-3xl font-bold">{maybeTotal}</p>
+                          <p className="text-sm font-medium text-muted-foreground mt-1">Maybe</p>
+                        </div>
+                        <div className="p-4 bg-secondary/50 rounded-xl text-center border">
+                          <p className="text-3xl font-bold text-destructive">{notAttendingTotal}</p>
+                          <p className="text-sm font-medium text-muted-foreground mt-1">Not Attending</p>
+                        </div>
+                      </div>
+                      <div className="rounded-md border">
+                        <Table>
+                          <TableHeader>
+                            <TableRow>
+                              <TableHead>Student</TableHead>
+                              <TableHead>Department</TableHead>
+                              <TableHead>Status</TableHead>
+                            </TableRow>
+                          </TableHeader>
+                          <TableBody>
+                            {rsvps.map((rsvp) => (
+                              <TableRow key={rsvp.id}>
+                                <TableCell className="font-medium">{rsvp.profiles?.full_name || 'Unknown'}</TableCell>
+                                <TableCell>{(rsvp.profiles as any)?.department?.toUpperCase() || '-'}</TableCell>
+                                <TableCell>
+                                  <Badge variant={
+                                    rsvp.rsvp_status === 'attending' ? 'default' : 
+                                    rsvp.rsvp_status === 'maybe' ? 'secondary' : 'destructive'
+                                  }>
+                                    {rsvp.rsvp_status.replace('_', ' ')}
+                                  </Badge>
+                                </TableCell>
+                              </TableRow>
+                            ))}
+                            {rsvps.length === 0 && (
+                              <TableRow>
+                                <TableCell colSpan={3} className="text-center py-6 text-muted-foreground">No RSVPs yet</TableCell>
+                              </TableRow>
+                            )}
+                          </TableBody>
+                        </Table>
+                      </div>
+                    </DialogContent>
+                  </Dialog>
+                )}
+              </div>
+            )}
           </div>
         </div>
       </CardContent>

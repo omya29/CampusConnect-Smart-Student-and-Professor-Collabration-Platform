@@ -7,9 +7,11 @@ import { Loader2 } from "lucide-react";
 
 interface DashboardLayoutProps {
   children: ReactNode;
+  hideHeader?: boolean;
+  noPadding?: boolean;
 }
 
-export function DashboardLayout({ children }: DashboardLayoutProps) {
+export function DashboardLayout({ children, hideHeader = false, noPadding = false }: DashboardLayoutProps) {
   const { user, loading } = useAuth();
 
   if (loading) {
@@ -26,10 +28,10 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
 
   return (
     <div className="min-h-screen bg-background">
-      <DashboardHeader />
+      {!hideHeader && <DashboardHeader />}
       <div className="flex">
         <DashboardSidebar />
-        <main className="flex-1 p-4 md:p-6 lg:p-8">{children}</main>
+        <main className={`flex-1 ${noPadding ? "" : "p-4 md:p-6 lg:p-8"}`}>{children}</main>
       </div>
     </div>
   );

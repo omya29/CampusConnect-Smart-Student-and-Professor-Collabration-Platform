@@ -10,6 +10,7 @@ interface AuthContextType {
   session: Session | null;
   profile: Profile | null;
   isAdmin: boolean;
+  isProfessor: boolean;
   loading: boolean;
   signOut: () => Promise<void>;
 }
@@ -80,8 +81,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setIsAdmin(false);
   };
 
+  const isProfessor = isAdmin || profile?.role === "professor";
+
   return (
-    <AuthContext.Provider value={{ user, session, profile, isAdmin, loading, signOut }}>
+    <AuthContext.Provider value={{ user, session, profile, isAdmin, isProfessor, loading, signOut }}>
       {children}
     </AuthContext.Provider>
   );

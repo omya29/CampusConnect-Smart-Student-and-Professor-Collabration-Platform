@@ -53,6 +53,7 @@ export default function Auth() {
         emailRedirectTo: window.location.origin,
         data: {
           full_name: fullName,
+          role: selectedRole,
         },
       },
     });
@@ -63,36 +64,41 @@ export default function Auth() {
       return;
     }
 
-    // Update profile with additional data
+    // Upsert profile with all data including role
     if (data.user) {
-      const profileData: Record<string, string | null> = {
-        department,
-        role: selectedRole,
+      const profileData = {
+        id: data.user.id,
+        full_name: fullName,
+        department: department || null,
+        role: selectedRole as "student" | "professor",
+        year: selectedRole === "student" ? year : null,
+        subject: selectedRole === "professor" ? subject : null,
       };
 
-      if (selectedRole === "student") {
-        profileData.year = year;
-      } else {
-        profileData.subject = subject;
-      }
-
-      // Wait a bit for the trigger to create the profile
-      setTimeout(async () => {
-        await supabase
+      // Retry upsert to handle race condition with DB trigger
+      const attemptUpsert = async (retries = 5): Promise<void> => {
+        const { error: upsertError } = await supabase
           .from("profiles")
-          .update(profileData)
-          .eq("id", data.user!.id);
+          .upsert(profileData, { onConflict: "id" });
 
-        // If professor, update user_roles table
+        if (upsertError && retries > 0) {
+          await new Promise((r) => setTimeout(r, 600));
+          return attemptUpsert(retries - 1);
+        }
+
+        // If professor, also insert into user_roles table
         if (selectedRole === "professor") {
           await supabase.from("user_roles").upsert({
             user_id: data.user!.id,
             role: "professor",
-          });
+          }, { onConflict: "user_id" });
         }
-      }, 1000);
+      };
 
-      toast.success("Check your email to confirm your account!");
+      // Start upsert in background (don't block the toast)
+      attemptUpsert();
+
+      toast.success("Account created! Please check your email to confirm.");
     }
     setLoading(false);
   };

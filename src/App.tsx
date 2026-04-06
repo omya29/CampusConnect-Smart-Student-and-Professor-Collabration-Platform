@@ -12,7 +12,9 @@ import Dashboard from "./pages/Dashboard";
 import Feed from "./pages/Feed";
 import CreatePost from "./pages/CreatePost";
 import Events from "./pages/Events";
+import CreateEvent from "./pages/CreateEvent";
 import Communities from "./pages/Communities";
+import CreateCommunity from "./pages/CreateCommunity";
 import CommunityDetail from "./pages/CommunityDetail";
 import Notifications from "./pages/Notifications";
 import Admin from "./pages/Admin";
@@ -20,6 +22,8 @@ import Profile from "./pages/Profile";
 import Messages from "./pages/Messages";
 import Chat from "./pages/Chat";
 import Settings from "./pages/Settings";
+import Resources from "./pages/Resources";
+import Professors from "./pages/Professors";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -38,14 +42,18 @@ const App = () => (
             <Route path="/feed" element={<Feed />} />
             <Route path="/posts/new" element={<CreatePost />} />
             <Route path="/events" element={<Events />} />
+            <Route path="/events/new" element={<CreateEvent />} />
             <Route path="/events/:eventId" element={<Events />} />
             <Route path="/communities" element={<Communities />} />
+            <Route path="/communities/new" element={<CreateCommunity />} />
             <Route path="/communities/:communityId" element={<CommunityDetail />} />
             <Route path="/notifications" element={<Notifications />} />
             <Route path="/admin" element={<Admin />} />
             <Route path="/profile/:userId" element={<Profile />} />
             <Route path="/messages" element={<Messages />} />
             <Route path="/messages/:conversationId" element={<Chat />} />
+            <Route path="/resources" element={<Resources />} />
+            <Route path="/professors" element={<Professors />} />
             <Route path="/settings" element={<Settings />} />
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />

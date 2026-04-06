@@ -164,18 +164,21 @@ export type Database = {
           event_id: string
           id: string
           user_id: string
+          rsvp_status: string | null
         }
         Insert: {
           attended_at?: string
           event_id: string
           id?: string
           user_id: string
+          rsvp_status?: string | null
         }
         Update: {
           attended_at?: string
           event_id?: string
           id?: string
           user_id?: string
+          rsvp_status?: string | null
         }
         Relationships: [
           {
@@ -201,6 +204,8 @@ export type Database = {
           start_time: string | null
           title: string
           updated_at: string
+          max_capacity: number | null
+          rsvp_required: boolean | null
         }
         Insert: {
           community_id?: string | null
@@ -215,6 +220,8 @@ export type Database = {
           start_time?: string | null
           title: string
           updated_at?: string
+          max_capacity?: number | null
+          rsvp_required?: boolean | null
         }
         Update: {
           community_id?: string | null
@@ -229,6 +236,8 @@ export type Database = {
           start_time?: string | null
           title?: string
           updated_at?: string
+          max_capacity?: number | null
+          rsvp_required?: boolean | null
         }
         Relationships: [
           {
@@ -361,6 +370,74 @@ export type Database = {
         }
         Relationships: []
       }
+      poll_options: {
+        Row: {
+          created_at: string | null
+          id: string
+          option_text: string
+          post_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          option_text: string
+          post_id: string
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          option_text?: string
+          post_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "poll_options_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "posts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      poll_votes: {
+        Row: {
+          created_at: string | null
+          id: string
+          option_id: string
+          post_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          option_id: string
+          post_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          option_id?: string
+          post_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "poll_votes_option_id_fkey"
+            columns: ["option_id"]
+            isOneToOne: false
+            referencedRelation: "poll_options"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "poll_votes_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "posts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       posts: {
         Row: {
           comments_count: number
@@ -373,6 +450,10 @@ export type Database = {
           likes_count: number
           updated_at: string
           user_id: string
+          is_announcement: boolean | null
+          is_poll: boolean | null
+          poll_allow_multiple: boolean | null
+          poll_question: string | null
         }
         Insert: {
           comments_count?: number
@@ -385,6 +466,10 @@ export type Database = {
           likes_count?: number
           updated_at?: string
           user_id: string
+          is_announcement?: boolean | null
+          is_poll?: boolean | null
+          poll_allow_multiple?: boolean | null
+          poll_question?: string | null
         }
         Update: {
           comments_count?: number
@@ -397,6 +482,10 @@ export type Database = {
           likes_count?: number
           updated_at?: string
           user_id?: string
+          is_announcement?: boolean | null
+          is_poll?: boolean | null
+          poll_allow_multiple?: boolean | null
+          poll_question?: string | null
         }
         Relationships: [
           {
@@ -452,6 +541,68 @@ export type Database = {
           year?: string | null
         }
         Relationships: []
+      }
+      tasks: {
+        Row: {
+          id: string
+          text: string
+          created_by: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          text: string
+          created_by?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          text?: string
+          created_by?: string | null
+          created_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tasks_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          }
+        ]
+      }
+      task_completions: {
+        Row: {
+          task_id: string
+          user_id: string
+          completed_at: string
+        }
+        Insert: {
+          task_id: string
+          user_id: string
+          completed_at?: string
+        }
+        Update: {
+          task_id?: string
+          user_id?: string
+          completed_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "task_completions_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "tasks"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "task_completions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          }
+        ]
       }
       user_roles: {
         Row: {

@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { ArrowRight, Users, Calendar, MessageSquare } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { CommunityShowcase } from "@/components/landing/CommunityShowcase";
 
 import campusEntrance from "@/assets/campus-entrance.jpg";
 import collegeGate from "@/assets/college-gate.jpeg";
@@ -219,6 +220,8 @@ const Index = () => {
           </div>
         </div>
       </section>
+
+      <CommunityShowcase />
 
       {/* Footer */}
       <footer className="border-t bg-muted/50 py-8">
